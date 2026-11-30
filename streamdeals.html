@@ -880,7 +880,10 @@
 </div>
 
 <script>
-  // ── Load data from Admin Panel (localStorage) ──
+  // ── Cloud Sync Config (Paste the same Firebase Realtime DB URL as admin.html) ──
+  const CLOUD_DB_URL = "https://streamdeal-520d2-default-rtdb.firebaseio.com";
+
+  // ── Load data from Admin Panel (Cloud DB + localStorage fallback) ──
   function getData(key,def){try{const v=localStorage.getItem(key);return v?JSON.parse(v):def;}catch{return def;}}
 
   const DEFAULT_SERVICES=[
@@ -896,12 +899,32 @@
 
   let services = getData('sd_services', DEFAULT_SERVICES);
   let settings = getData('sd_settings', {wa:'919999999999',siteName:'StreamDeals',heroBadge:'5000+ Happy Customers India-Wide'});
+  let waNum = settings.wa || '919999999999';
 
-  // Apply settings to page
-  const waNum = settings.wa || '919999999999';
-  document.querySelectorAll('a[href*="wa.me"]').forEach(a=>{
-    a.href = `https://wa.me/${waNum}`;
-  });
+  function applySettings(){
+    waNum = settings.wa || '919999999999';
+    document.querySelectorAll('a[href*="wa.me"]').forEach(a=>{
+      a.href = `https://wa.me/${waNum}`;
+    });
+  }
+  applySettings();
+
+  async function loadCloudData(){
+    if(!CLOUD_DB_URL) return;
+    try{
+      const res = await fetch(CLOUD_DB_URL.replace(/\/$/,'') + '/streamdeals.json?t=' + Date.now());
+      if(!res.ok) return;
+      const data = await res.json();
+      if(!data) return;
+      if(data.services){ services = data.services; localStorage.setItem('sd_services', JSON.stringify(services)); }
+      if(data.bundles){ localStorage.setItem('sd_bundles', JSON.stringify(data.bundles)); }
+      if(data.settings){ settings = data.settings; localStorage.setItem('sd_settings', JSON.stringify(settings)); }
+      applySettings();
+      renderServices();
+      populateOrderSelect();
+    }catch(e){}
+  }
+  loadCloudData();
 
   // Render services grid dynamically
   function renderServices(){

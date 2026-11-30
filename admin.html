@@ -276,6 +276,7 @@
       <div class="topbar">
         <div class="topbar-title" id="tabTitle">📊 Dashboard</div>
         <div class="topbar-right">
+          <span id="cloudBadge" class="badge badge-gold" style="font-size:.78rem;padding:6px 12px">💾 Local Only</span>
           <a href="streamdeals.html" target="_blank" class="topbar-view">🌐 View Website ↗</a>
         </div>
       </div>
@@ -533,6 +534,13 @@
 
 <script>
 // ═══════════════════════════════════════
+//  CLOUD SYNC CONFIG (Firebase Realtime DB)
+//  Paste your Firebase DB URL below so all devices sync live!
+//  Example: "https://your-project-default-rtdb.firebaseio.com"
+// ═══════════════════════════════════════
+const CLOUD_DB_URL = "https://streamdeal-520d2-default-rtdb.firebaseio.com";
+
+// ═══════════════════════════════════════
 //  DATA & STATE
 // ═══════════════════════════════════════
 const DEFAULT_SERVICES = [
@@ -579,8 +587,31 @@ const ICONS = ['🎬','📦','▶️','⭐','🎵','🕊️','🍿','🧑‍💻
 // ═══════════════════════════════════════
 //  LOGIN
 // ═══════════════════════════════════════
-function doLogin(){
+async function loadFromCloud(){
+  const badge = document.getElementById('cloudBadge');
+  if(!CLOUD_DB_URL){
+    if(badge){ badge.textContent = '💾 Local Only (No Cloud DB)'; badge.className = 'badge badge-gold'; }
+    return;
+  }
+  try{
+    const res = await fetch(CLOUD_DB_URL.replace(/\/$/,'') + '/streamdeals.json?t=' + Date.now());
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if(data){
+      if(data.services) { services = data.services; setData('sd_services', services); }
+      if(data.bundles)  { bundles  = data.bundles;  setData('sd_bundles',  bundles); }
+      if(data.settings) { siteSettings = data.settings; setData('sd_settings', siteSettings); }
+      if(data.creds)    { creds    = data.creds;    setData('sd_creds',    creds); }
+    }
+    if(badge){ badge.textContent = '☁️ Cloud Synced'; badge.className = 'badge badge-green'; }
+  }catch(err){
+    if(badge){ badge.textContent = '⚠️ Cloud Offline'; badge.className = 'badge badge-red'; }
+  }
+}
+
+async function doLogin(){
   loadAll();
+  await loadFromCloud();
   const u = document.getElementById('loginUser').value.trim();
   const p = document.getElementById('loginPass').value;
   if(u === creds.user && p === creds.pass){
@@ -869,9 +900,10 @@ function changePassword(){
   if(p1!==p2){ toast('❌ Passwords do not match!','error'); return; }
   creds = {user:u,pass:p1};
   setData('sd_creds',creds);
+  syncToMain();
   document.getElementById('newPw').value='';
   document.getElementById('confirmPw').value='';
-  toast('🔒 Password changed successfully!','success');
+  toast('🔒 Password changed & synced!','success');
 }
 
 function resetAll(){
@@ -888,14 +920,30 @@ function resetAll(){
 }
 
 // ═══════════════════════════════════════
-//  SYNC TO MAIN WEBSITE
+//  SYNC TO MAIN WEBSITE + CLOUD DB
 // ═══════════════════════════════════════
-function syncToMain(){
-  // All data is in localStorage — streamdeals.html reads from it
+async function syncToMain(){
   localStorage.setItem('sd_services',  JSON.stringify(services));
   localStorage.setItem('sd_bundles',   JSON.stringify(bundles));
   localStorage.setItem('sd_settings',  JSON.stringify(siteSettings));
+  localStorage.setItem('sd_creds',     JSON.stringify(creds));
   localStorage.setItem('sd_lastSync',  new Date().toLocaleTimeString());
+
+  if(!CLOUD_DB_URL) return;
+  const badge = document.getElementById('cloudBadge');
+  try{
+    if(badge){ badge.textContent = '⏳ Syncing...'; badge.className = 'badge badge-gold'; }
+    const res = await fetch(CLOUD_DB_URL.replace(/\/$/,'') + '/streamdeals.json', {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ services, bundles, settings: siteSettings, creds, updatedAt: new Date().toISOString() })
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    if(badge){ badge.textContent = '☁️ Cloud Synced'; badge.className = 'badge badge-green'; }
+  }catch(err){
+    if(badge){ badge.textContent = '⚠️ Sync Failed'; badge.className = 'badge badge-red'; }
+    toast('⚠️ Cloud sync failed — check DB URL/rules','error');
+  }
 }
 
 // ═══════════════════════════════════════
