@@ -491,7 +491,7 @@
 
 <!-- NAVBAR -->
 <nav>
-  <div class="logo">Stream<span>Deals</span></div>
+  <div class="logo" id="navLogo">Stream<span>Deals</span></div>
   <ul class="nav-links">
     <li><a href="#services">Services</a></li>
     <li><a href="#pricing">Pricing</a></li>
@@ -504,9 +504,9 @@
 
 <!-- HERO -->
 <section class="hero">
-  <div class="badge"><span class="dot"></span> 5000+ Happy Customers India-Wide</div>
-  <h1>Premium OTT Subscriptions <span>at Lowest Price</span></h1>
-  <p>Netflix, Amazon Prime, YouTube Premium, Disney+, Spotify & more — shared & private plans at unbeatable prices. Instant delivery! 🚀</p>
+  <div class="badge" id="heroBadge"><span class="dot"></span> 5000+ Happy Customers India-Wide</div>
+  <h1 id="heroTitle">Premium OTT Subscriptions <span>at Lowest Price</span></h1>
+  <p id="heroDesc">Netflix, Amazon Prime, YouTube Premium, Disney+, Spotify & more — shared & private plans at unbeatable prices. Instant delivery! 🚀</p>
   <div class="hero-btns">
     <button class="btn-primary" onclick="document.getElementById('services').scrollIntoView({behavior:'smooth'})">Browse Plans</button>
     <a href="https://wa.me/919999999999" class="btn-outline">💬 WhatsApp Us</a>
@@ -821,7 +821,7 @@
       <h4>Contact</h4>
       <ul>
         <li><a href="https://wa.me/919999999999">💬 WhatsApp</a></li>
-        <li><a href="mailto:support@streamdeals.in">📧 Email Us</a></li>
+        <li><a href="mailto:support@streamdeals.in" id="footerEmail">📧 Email Us</a></li>
         <li><a href="#">📸 Instagram</a></li>
         <li><a href="#">📘 Facebook</a></li>
       </ul>
@@ -903,9 +903,36 @@
 
   function applySettings(){
     waNum = settings.wa || '919999999999';
-    document.querySelectorAll('a[href*="wa.me"]').forEach(a=>{
+    // WhatsApp links update
+    document.querySelectorAll('a[href*="wa.me"]').forEach(a => {
       a.href = `https://wa.me/${waNum}`;
     });
+
+    // Site Name
+    if(settings.siteName) {
+      document.querySelectorAll('.logo').forEach(el => {
+        el.innerHTML = settings.siteName.replace('Stream', '<span>Stream</span>');
+      });
+    }
+
+    // Hero Badge
+    const badgeEl = document.getElementById('heroBadge');
+    if(badgeEl && settings.heroBadge) {
+      badgeEl.innerHTML = '<span class="dot"></span> ' + settings.heroBadge;
+    }
+
+    // Tagline / Hero Title
+    if(settings.tagline) {
+      const titleEl = document.getElementById('heroTitle');
+      if(titleEl) titleEl.textContent = settings.tagline;
+    }
+
+    // Email
+    const emailEl = document.getElementById('footerEmail');
+    if(emailEl && settings.email) {
+      emailEl.href = `mailto:${settings.email}`;
+      emailEl.textContent = '📧 ' + settings.email;
+    }
   }
   applySettings();
 
